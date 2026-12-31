@@ -7,7 +7,7 @@ interface IExtractor {
     /**
      * 获取音视频格式参数
      * */
-    fun getFormat(): MediaFormat
+    fun getFormat(): MediaFormat?
 
     /**
      * 读取音视频数据

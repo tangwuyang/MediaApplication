@@ -12,6 +12,8 @@
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
             <option value="$PROJECT_DIR$/mediacodecdecoder" />
+            <option value="$PROJECT_DIR$/mediocodecvideoonlydemo" />
+            <option value="$PROJECT_DIR$/medioplayerdemo" />
           </set>
         </option>
       </GradleProjectSettings>

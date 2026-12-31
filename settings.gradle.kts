@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 rootProject.name = "MediaApplication"
 include(":app")
 include(":mediacodecdecoder")
+include(":medioplayerdemo")
+include(":mediocodecvideoonlydemo")

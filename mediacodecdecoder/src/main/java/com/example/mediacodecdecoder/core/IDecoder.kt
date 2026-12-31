@@ -14,6 +14,24 @@ interface IDecoder: Runnable {
     fun goOn()
 
     /**
+     * 跳转到指定位置
+     * 并返回实际帧的时间
+     *
+     * @param pos: 毫秒
+     * @return 实际时间戳，单位：毫秒
+     */
+    fun seekTo(pos: Long): Long
+
+    /**
+     * 跳转到指定位置,并播放
+     * 并返回实际帧的时间
+     *
+     * @param pos: 毫秒
+     * @return 实际时间戳，单位：毫秒
+     */
+    fun seekAndPlay(pos: Long): Long
+
+    /**
      * 暂停解码
      * */
     fun stop()

@@ -3,14 +3,14 @@ package com.example.mediacodecdecoder
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.util.Log
+import android.view.Surface
 import com.example.mediacodecdecoder.core.IDecoder
 import com.example.mediacodecdecoder.core.IDecoderStateListener
 import com.example.mediacodecdecoder.core.IExtractor
 import java.io.File
 import java.nio.ByteBuffer
-import kotlin.math.log
 
-abstract class BaseDecoder : IDecoder {
+abstract class BaseDecoder(private val mFilePath: String) : IDecoder {
     companion object {
         val TAG = "BaseDecoder"
     }
@@ -58,26 +58,28 @@ abstract class BaseDecoder : IDecoder {
 
     private var mState = DecodeState.STOP
 
-    private var mStateListener: IDecoderStateListener? = null
+    protected var mStateListener: IDecoderStateListener? = null
 
     /**
      * 流数据是否结束
      */
     private var mIsEOS = false
 
-    protected var mWidth = 0
-    protected var mHeight = 0
+    protected var mVideoWidth = 0
+    protected var mVideoHeight = 0
 
+    private var mEndPos: Long = 0
     /**
      * 文件路径
      * */
-    protected var mFilePath = ""
+//    protected var mFilePath = ""
 
     /**
      * 时长
      * */
     protected var mDuration: Long = 0
 
+    abstract fun getSurface():Surface?
     override fun run() {
         mState = DecodeState.START
         mStateListener?.decoderPrepare(this)
@@ -184,7 +186,8 @@ abstract class BaseDecoder : IDecoder {
     //【解码步骤：1. 初始化，并启动解码器】
     private fun init(): Boolean {
         //1.检查参数是否完整
-        if (mFilePath.isEmpty() || File(mFilePath).exists()) {//??应该不存在
+//        mFilePath = path
+        if (mFilePath.isEmpty() || !File(mFilePath).exists()) {//??应该不存在
             Log.w(TAG, "文件路径为空，或文件不存在")
             mStateListener?.decoderError(this, "文件路径为空，或文件不存在")
             return false
@@ -210,13 +213,14 @@ abstract class BaseDecoder : IDecoder {
     private fun initCodec(): Boolean {
         try {
             //1.根据音视频编码格式初始化解码器
-            val type = mExtractor!!.getFormat().getString(MediaFormat.KEY_MIME)
+            val type = mExtractor!!.getFormat()?.getString(MediaFormat.KEY_MIME)
             mCodec = MediaCodec.createDecoderByType(type!!)
             //2.配置解码器
-            if (!configCodec(mCodec!!, mExtractor!!.getFormat())) {
-                waitDecode()
-            }
+//            if (!configCodec(mCodec!!, mExtractor!!.getFormat()!!)) {
+//                waitDecode()
+//            }
 
+            mCodec?.configure(mExtractor!!.getFormat()!!,getSurface() , null, 0)
             //3.启动解码器
             mCodec!!.start()
 
@@ -233,9 +237,10 @@ abstract class BaseDecoder : IDecoder {
 
 
     private fun initParams(): Boolean {
+        Log.i(TAG, "initVideoParams: -------------------")
         try {
             val format = mExtractor!!.getFormat()
-            mDuration = format.getLong(MediaFormat.KEY_DURATION) / 1000
+            mDuration = format!!.getLong(MediaFormat.KEY_DURATION) / 1000
             if (mEndPos == 0L) mEndPos = mDuration
 
             initSpecParams(mExtractor!!.getFormat()!!)
@@ -248,6 +253,7 @@ abstract class BaseDecoder : IDecoder {
     }
 
     private fun pushBufferToDecoder(): Boolean {
+        Log.i(TAG, "pushBufferToDecoder: -------------------")
         var inputBufferIndex = mCodec!!.dequeueInputBuffer(2000)
         var isEndOfStream = false
 
@@ -303,4 +309,72 @@ abstract class BaseDecoder : IDecoder {
         } catch (e: Exception) {
         }
     }
+
+    override fun pause() {
+        mState = DecodeState.DECODING
+    }
+
+    override fun goOn() {
+        mState = DecodeState.DECODING
+        notifyDecode()
+    }
+
+    override fun seekTo(pos: Long): Long {
+        return 0
+    }
+
+    override fun seekAndPlay(pos: Long): Long {
+        return 0
+    }
+
+    override fun stop() {
+        mState = DecodeState.STOP
+        mIsRunning = false
+        notifyDecode()
+    }
+
+    override fun isDecoding(): Boolean {
+        return mState == DecodeState.DECODING
+    }
+
+    override fun isSeeking(): Boolean {
+        return mState == DecodeState.SEEKING
+    }
+
+    override fun isStop(): Boolean {
+        return mState == DecodeState.STOP
+    }
+
+    override fun setStateListener(l: IDecoderStateListener) {
+        mStateListener = l
+    }
+
+    override fun getHeight(): Int {
+        return mVideoWidth
+    }
+
+    override fun getWidth(): Int {
+        return mVideoWidth
+    }
+
+    override fun getDuration(): Long {
+        return mDuration
+    }
+
+    override fun getRotationAngle(): Int {
+        return 0
+    }
+
+    override fun getMediaFormat(): MediaFormat? {
+        return mExtractor?.getFormat()
+    }
+
+    override fun getTrack(): Int {
+        return 0
+    }
+
+    override fun getFilePath(): String {
+        return mFilePath
+    }
+
 }
